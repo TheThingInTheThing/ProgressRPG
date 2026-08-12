@@ -411,5 +411,40 @@ describe("TasksPanel", () => {
         });
       });
     });
+
+    it("clears the visible date field once the server sets due_at to null", async () => {
+      // Regression for #761: an uncontrolled (defaultValue) datetime-local input held
+      // the stale value after "Clear" because React only applies defaultValue on mount.
+      // The key derived from due_at forces a remount so the field tracks server state.
+      const withDueDate = {
+        ...incompleteTask,
+        due_at: "2026-06-01T09:00:00.000Z",
+      };
+      mockUseTasks.mockReturnValue({ isLoading: false, data: [withDueDate, completeTask] });
+
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <TooltipProvider>
+          <TasksPanel />
+        </TooltipProvider>,
+      );
+
+      // Open the edit summary so the due date input is present with the value.
+      await user.click(screen.getAllByRole("button", { name: "Edit task Morning routine" })[0]);
+      expect(screen.getByLabelText("Due date")).toHaveValue("2026-06-01T09:00");
+
+      // Server clears the due date (Clear button -> due_at:null) and refetches.
+      mockUseTasks.mockReturnValue({ isLoading: false, data: [incompleteTask, completeTask] });
+      rerender(
+        <TooltipProvider>
+          <TasksPanel />
+        </TooltipProvider>,
+      );
+
+      // The visible field must now be empty, not the stale 2026-06-01T09:00.
+      await waitFor(() => {
+        expect(screen.getByLabelText("Due date")).toHaveValue("");
+      });
+    });
   });
 });

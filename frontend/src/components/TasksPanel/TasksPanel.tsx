@@ -161,6 +161,7 @@ export default function TasksPanel({
                     id="task-due-at"
                     type="datetime-local"
                     className={styles.dueDateInput}
+                    key={taskItem.due_at ?? "no-due-date"}
                     defaultValue={toDatetimeLocalValue(taskItem.due_at)}
                     onBlur={(event) =>
                       updateTask.mutate({
